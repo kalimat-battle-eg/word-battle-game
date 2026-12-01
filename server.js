@@ -75,12 +75,17 @@ function broadcast(room, msg) { const s = JSON.stringify(msg); for (const p of r
 const tilesOf = (room, t) => room.board.filter(v => v === t).length;
 
 const ROUNDS = +process.env.ROUNDS || 8;
+// ---- بطولة الواحة ----
+const TOUR_MATCHES = +process.env.TOUR_MATCHES || 3;
+const TOUR_THRESHOLD = +process.env.TOUR_THRESHOLD || 12;
+const TOUR_BREAK_MS = +process.env.TOUR_BREAK_MS || 6000;
 const NORMAL_MS = +process.env.ROUND_MS || 25000, BETWEEN_MS = +process.env.BETWEEN_MS || 8000;
+const GOLDEN_SECS = +process.env.GOLDEN_SECS || 25, SPRINT_SECS = +process.env.SPRINT_SECS || 12, MISSING_SECS = +process.env.MISSING_SECS || 20;
 
 function roundPlan(i) { // i = 1-based round number
-  if (i === ROUNDS) return { type: 'golden', secs: 25, label: 'الجولة الذهبية — بلاطات مضاعفة!' };
-  if (i === 4) return { type: 'sprint', secs: 12, label: 'جولة سرعة — ١٢ ثانية بس!' };
-  if (i === 7) return { type: 'missing', secs: 20, label: 'كمّل الحروف الناقصة' };
+  if (i === ROUNDS) return { type: 'golden', secs: GOLDEN_SECS, label: 'الجولة الذهبية — بلاطات مضاعفة!' };
+  if (i === 4) return { type: 'sprint', secs: SPRINT_SECS, label: 'جولة سرعة — ١٢ ثانية بس!' };
+  if (i === 7) return { type: 'missing', secs: MISSING_SECS, label: 'كمّل الحروف الناقصة' };
   return { type: 'scramble', secs: Math.round(NORMAL_MS / 1000), label: '' };
 }
 
@@ -138,6 +143,52 @@ function endGame(room) {
   room.phase = 'end';
   const players = publicPlayers(room);
   broadcast(room, { t: 'end', board: room.board, tilesA: tilesOf(room, 'A'), tilesB: tilesOf(room, 'B'), players });
+  if (room.tour) tourAfterMatch(room);
+}
+
+// ---- بطولة الواحة: تأهيل من عدة مباريات ثم نهائي ----
+function tourAfterMatch(room) {
+  const t = room.tour;
+  for (const p of room.players.values()) t.scores[p.id] = (t.scores[p.id] || 0) + (p.pts || 0);
+  if (t.stage === 'qual') {
+    if (t.match < TOUR_MATCHES) {
+      t.match++;
+      broadcast(room, { t: 'tour', stage: 'qual-next', match: t.match, matches: TOUR_MATCHES, threshold: TOUR_THRESHOLD, scores: t.scores, players: publicPlayers(room) });
+      room.timer = setTimeout(() => { if (room.phase === 'end') startGame(room); }, TOUR_BREAK_MS);
+    } else {
+      const humans = [...room.players.values()].filter(p => !p.bot);
+      const ranked = humans.sort((a, b) => (t.scores[b.id] || 0) - (t.scores[a.id] || 0));
+      let q = ranked.slice(0, 2).filter(p => (t.scores[p.id] || 0) >= TOUR_THRESHOLD);
+      if (!q.length && ranked.length) q = [ranked[0]];
+      t.qualified = q.map(p => p.id);
+      t.stage = 'final';
+      broadcast(room, { t: 'tour', stage: 'qual-done', match: t.match, matches: TOUR_MATCHES, threshold: TOUR_THRESHOLD, scores: t.scores, qualified: t.qualified, players: publicPlayers(room) });
+      room.timer = setTimeout(() => startTourFinal(room), TOUR_BREAK_MS);
+    }
+  } else if (t.stage === 'final') {
+    const humans = [...room.players.values()].filter(p => !p.bot);
+    const pool = humans.length ? humans : [...room.players.values()];
+    const champ = pool.slice().sort((a, b) => b.pts - a.pts)[0];
+    t.stage = 'done';
+    broadcast(room, { t: 'tour', stage: 'done', scores: t.scores, champion: champ ? { id: champ.id, name: champ.name, bot: !!champ.bot } : null, players: publicPlayers(room) });
+  }
+}
+
+function startTourFinal(room) {
+  const t = room.tour;
+  t.stage = 'final';
+  for (const p of [...room.players.values()]) {
+    if (p.bot) continue;
+    if (!(t.qualified || []).includes(p.id)) {
+      if (p.ws) { p.ws.send(JSON.stringify({ t: 'tour', stage: 'out', scores: t.scores })); p.ws._room = null; }
+      room.players.delete(p.id);
+    }
+  }
+  fillBots(room, 4);
+  room.phase = 'lobby';
+  broadcast(room, { t: 'lobby', players: publicPlayers(room) });
+  broadcast(room, { t: 'tour', stage: 'final-start', scores: t.scores, qualified: t.qualified, players: publicPlayers(room) });
+  room.timer = setTimeout(() => { if (room.phase === 'lobby') startGame(room); }, TOUR_BREAK_MS);
 }
 
 function handleSolve(room, p) {
@@ -180,21 +231,25 @@ function scheduleBots(room) {
   }
 }
 
-function startMatch(entries) {
-  const room = { code: makeCode(), players: new Map(), host: null, phase: 'lobby', round: 0, board: newBoard(), quick: true, cat: (entries[0] && entries[0].cat && CATS[entries[0].cat]) ? entries[0].cat : '' };
-  rooms.set(room.code, room);
-  entries.forEach(e => { joinRoom(e.ws, { name: e.name, avatar: e.avatar, pid: null }, room); });
-  // fill with bots to at least 4 players, even count
+function fillBots(room, want) {
   let total = room.players.size;
-  const want = Math.max(4, total + (total % 2));
   const names = BOT_NAMES.slice().sort(() => Math.random() - .5);
   const frames = ['bronze', 'silver', 'gold', 'violet', 'emerald'];
   for (let k = 0; total < want; k++, total++) {
     const id = 'b' + Math.random().toString(36).slice(2, 8);
     const nA = [...room.players.values()].filter(x => x.team === 'A').length;
     const nB = [...room.players.values()].filter(x => x.team === 'B').length;
-    room.players.set(id, { id, name: names[k], team: nA <= nB ? 'A' : 'B', pts: 0, streak: 0, avatar: { frame: frames[R(3)] }, ws: null, bot: true, skill: 0.55 + Math.random() * 0.3 });
+    room.players.set(id, { id, name: names[k % names.length], team: nA <= nB ? 'A' : 'B', pts: 0, streak: 0, avatar: { frame: frames[R(3)] }, ws: null, bot: true, skill: 0.55 + Math.random() * 0.3 });
   }
+}
+
+function startMatch(entries) {
+  const room = { code: makeCode(), players: new Map(), host: null, phase: 'lobby', round: 0, board: newBoard(), quick: true, cat: (entries[0] && entries[0].cat && CATS[entries[0].cat]) ? entries[0].cat : '' };
+  rooms.set(room.code, room);
+  entries.forEach(e => { joinRoom(e.ws, { name: e.name, avatar: e.avatar, pid: null }, room); });
+  // fill with bots to at least 4 players, even count
+  let total = room.players.size;
+  fillBots(room, Math.max(4, total + (total % 2)));
   broadcast(room, { t: 'lobby', players: publicPlayers(room) });
   broadcast(room, { t: 'countdown', secs: Math.round(QM_COUNTDOWN_MS / 1000) });
   setTimeout(() => { if (room.phase === 'lobby' && [...room.players.values()].some(x => x.ws)) startGame(room); }, QM_COUNTDOWN_MS);
@@ -226,6 +281,16 @@ wss.on('connection', ws => {
         joinRoom(ws, msg, room);
         room.host = ws._pid;
         ws.send(JSON.stringify({ t: 'host', code: room.code, you: ws._pid }));
+      } else if (msg.t === 'tourney') {
+        if (ws._room) return;
+        const room = { code: makeCode(), players: new Map(), host: null, phase: 'lobby', round: 0, board: newBoard(), tour: { stage: 'qual', match: 1, scores: {}, qualified: [] }, cat: (msg.cat && CATS[msg.cat]) ? msg.cat : '' };
+        rooms.set(room.code, room);
+        joinRoom(ws, msg, room);
+        fillBots(room, 4);
+        broadcast(room, { t: 'lobby', players: publicPlayers(room) });
+        broadcast(room, { t: 'tour', stage: 'start', match: 1, matches: TOUR_MATCHES, threshold: TOUR_THRESHOLD, scores: {}, players: publicPlayers(room) });
+        broadcast(room, { t: 'countdown', secs: Math.round(QM_COUNTDOWN_MS / 1000) });
+        setTimeout(() => { if (room.phase === 'lobby' && [...room.players.values()].some(x => x.ws)) startGame(room); }, QM_COUNTDOWN_MS);
       } else if (msg.t === 'quick') {
         if (ws._room) return;
         const i = queue.findIndex(e => e.ws === ws); if (i >= 0) queue.splice(i, 1);
@@ -280,7 +345,7 @@ function joinRoom(ws, msg, room) {
   }
   p.ws = ws; p.name = (msg.name || p.name).slice(0, 20); if (msg.avatar) p.avatar = msg.avatar;
   ws._room = room; ws._pid = p.id;
-  ws.send(JSON.stringify({ t: 'joined', code: room.code, you: p.id, host: room.host, phase: room.phase, quick: !!room.quick, players: publicPlayers(room) }));
+  ws.send(JSON.stringify({ t: 'joined', code: room.code, you: p.id, host: room.host, phase: room.phase, quick: !!room.quick, tour: !!room.tour, players: publicPlayers(room) }));
   broadcast(room, { t: 'lobby', players: publicPlayers(room) });
 }
 

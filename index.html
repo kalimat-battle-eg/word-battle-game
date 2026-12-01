@@ -197,6 +197,16 @@ input.code{letter-spacing:10px;font-size:24px}
 .pf-item.locked{opacity:.6}
 .pf-item .price{color:#ffd877}
 .pf-item .owned{color:#3fe0c5}
+/* بطولة الواحة */
+.btn.tour{background:linear-gradient(180deg,#cfa9ff,#7a3fd6);color:#fff;box-shadow:0 4px 0 #4c1f92,0 6px 18px #0006}
+.btn.tour:active{box-shadow:0 1px 0 #4c1f92}
+.btn.tour small{display:block;font-size:12.5px;font-weight:600;opacity:.92;margin-top:2px}
+.tprog{display:flex;gap:8px;justify-content:center;margin:6px 0}
+.tprog i{width:34px;height:6px;border-radius:99px;background:#ffffff22}
+.tprog i.on{background:linear-gradient(90deg,#ffd877,#e8a92c)}
+.tprog i.now{background:#3fe0c5;box-shadow:0 0 10px #3fe0c588}
+.av.champion{background:conic-gradient(from 90deg,#ffd877,#e0574d,#cfa9ff,#3fe0c5,#ffd877);box-shadow:0 0 0 3px #fff2c9,0 0 20px #ffd877aa,0 3px 8px #0007;color:#241b4d}
+.dc-champion{background:linear-gradient(90deg,#ffd877,#3fe0c5,#cfa9ff,#ffd877);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
 </style>
 </head>
 <body>
@@ -227,6 +237,7 @@ input.code{letter-spacing:10px;font-size:24px}
   </div>
   <button class="btn ghost" id="b-profile" style="font-size:14.5px;padding:11px">ملفي • الإطارات والاسم المزخرف <b id="h-pts">٠</b></button>
   <div class="stats"><div><b id="st-m">٠</b>مباريات</div><div><b id="st-w">٠</b>انتصارات</div><div><b id="st-o">…</b>أونلاين دلوقتي</div></div>
+  <button class="btn tour" id="b-tour">بطولة الواحة<small>٣ جولات تأهيل والفرصة للنهائي — بطولة جديدة كل مرة</small></button>
   <button class="btn hero" id="b-quick">العب أونلاين<small>ادخل مباراة سريعة ضد لاعبين من كل مكان</small></button>
   <div class="or">أو العب مع صحابك بكود غرفة</div>
   <button class="btn teal" id="b-create">أنشئ غرفة لصحابك</button>
@@ -241,6 +252,20 @@ input.code{letter-spacing:10px;font-size:24px}
   <div class="tag" id="q-status">في الطابور: ١</div>
   <div class="tag" id="q-hint"></div>
   <button class="btn ghost" id="q-cancel">إلغاء</button>
+</div>
+
+<div class="screen" id="s-tourney">
+  <h1 class="logo" style="font-size:30px">بطولة الواحة</h1>
+  <div class="glass" style="padding:14px">
+    <div class="lvlname" id="t-stage">التأهيل ١ من ٣</div>
+    <div class="tprog" id="t-prog"></div>
+    <div class="xpbar" style="margin-top:6px"><i id="t-bar" style="width:0%"></i></div>
+    <div class="tag" id="t-score" style="margin-top:8px">مجموعك: ٠ نقطة — المطلوب للتأهل ١٢</div>
+  </div>
+  <div class="codebox" id="t-codebox"><div class="lbl">كود بطولتك — ابعتيه لصحابك يلعبوا معاك</div><div class="code" id="t-code"></div><button class="sharebtn" id="t-share">ابعت على واتساب</button></div>
+  <div class="standings" id="t-standings"></div>
+  <div class="tag" id="t-hint">هنبدأ التأهيل بعد ثواني…</div>
+  <button class="btn ghost" id="t-cancel">إلغاء</button>
 </div>
 
 <div class="screen" id="s-lobby">
@@ -280,11 +305,13 @@ input.code{letter-spacing:10px;font-size:24px}
 <div class="screen" id="s-end">
   <div class="bigwin" id="e-title"></div>
   <div class="mvp" id="e-mvp"></div>
+  <div class="mvp" id="e-tour" style="display:none"></div>
   <div class="board big" id="e-board"></div>
   <div class="standings" id="e-standings"></div>
   <div class="xpsummary" id="e-xp"></div>
   <button class="btn teal" id="b-rematch" style="display:none">غزوة تانية</button>
   <button class="btn hero" id="b-again" style="display:none">مباراة أونلاين تانية</button>
+  <button class="btn tour" id="b-newtour" style="display:none">بطولة تانية</button>
   <button class="btn ghost" id="b-home">الرئيسية</button>
 </div>
 
@@ -335,8 +362,8 @@ const FRAME_LVL=[1,3,5,7,9];
 const FRAME_NAMES={bronze:'برونزي',silver:'فضي',gold:'ذهبي',violet:'بنفسجي',emerald:'زمردي'};
 const FRAME_COST={ruby:120,ocean:260,royal:450,legend:700};
 const POINT_FRAMES=['ruby','ocean','royal','legend'];
-Object.assign(FRAME_NAMES,{ruby:'ياقوتي',ocean:'محيطي',royal:'ملكي',legend:'أسطوري'});
-const DECOS=[['plain','عادي',0],['gold','ذهبي',60],['neon','نيون',120],['royal','ملكي',240],['legend','أسطوري',420]];
+Object.assign(FRAME_NAMES,{ruby:'ياقوتي',ocean:'محيطي',royal:'ملكي',legend:'أسطوري',champion:'بطل الواحة'});
+const DECOS=[['plain','عادي',0],['gold','ذهبي',60],['neon','نيون',120],['royal','ملكي',240],['legend','أسطوري',420],['champion','الأبطال',-1]];
 const DECO_WRAP={royal:['✦','✦'],legend:['❖','❖']};
 const CAT_META=[['','الكل'],['animals','حيوانات'],['food','أكل'],['nature','طبيعة'],['school','مدرسة'],['daily','يومي']];
 const CAT_ICON={animals:'🐾',food:'🍽️',nature:'🌿',school:'📚',daily:'🏠'};
@@ -411,7 +438,7 @@ function renderCats(){
 // ---------- نقاط ومكافآت ----------
 function renderPts(){const el=$('h-pts');if(el)el.textContent=arNum(profile.pts||0);const p2=$('pf-pts');if(p2)p2.textContent=arNum(profile.pts||0)+' نقطة'}
 function frameOpen(f){const i=FRAMES.indexOf(f);if(i>=0)return levelOf(profile.xp)>=FRAME_LVL[i];return (profile.ownFrames||[]).includes(f)}
-function decoOpen(d){const row=DECOS.find(x=>x[0]===d);if(!row)return false;return row[2]===0||(profile.ownDecos||[]).includes(d)}
+function decoOpen(d){const row=DECOS.find(x=>x[0]===d);if(!row)return false;if(row[2]<0)return (profile.ownDecos||[]).includes(d);return row[2]===0||(profile.ownDecos||[]).includes(d)}
 function spendPts(n){
   if((profile.pts||0)<n){toast('محتاج '+arNum(n-(profile.pts||0))+' نقطة كمان');return false}
   profile.pts=(profile.pts||0)-n;saveProfile();renderPts();return true;
@@ -443,17 +470,17 @@ function renderProfileModal(){
   $('pf-top').innerHTML='<div style="display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:4px"><div id="pf-av"></div><div style="text-align:right"><div class="lvlname">'+decoName(profile.name||'اسمك',profile.deco)+'</div><div class="tag">مستوى '+arNum(l)+' • '+titleOf(l)+'</div></div></div>';
   $('pf-av').appendChild(avatarEl([...(profile.name||'؟')][0],profile.frame,'lg'));
   const fw=$('pf-frames');fw.innerHTML='';
-  FRAMES.concat(POINT_FRAMES).forEach(f=>{
+  FRAMES.concat(POINT_FRAMES).concat(['champion']).forEach(f=>{
     const ok=frameOpen(f),cost=FRAME_COST[f]||0;
     const d=document.createElement('div');d.className='pf-item'+(profile.frame===f?' sel':'')+(ok?'':' locked');
     d.appendChild(avatarEl([...(profile.name||'؟')][0],f,'sm'));
     const t=document.createElement('div');t.textContent=FRAME_NAMES[f]||f;d.appendChild(t);
     const st=document.createElement('div');st.className=ok?'owned':'price';
     const lvi=FRAMES.indexOf(f);
-    st.textContent=ok?(profile.frame===f?'مختار':'اختاره'):(lvi>=0?('مستوى '+arNum(FRAME_LVL[lvi])):(arNum(cost)+' نقطة'));
+    st.textContent=ok?(profile.frame===f?'مختار':'اختاره'):(f==='champion'?'فوز بالنهائي':(lvi>=0?('مستوى '+arNum(FRAME_LVL[lvi])):(arNum(cost)+' نقطة')));
     d.appendChild(st);
     d.onclick=()=>{
-      if(!ok){if(!spendPts(cost))return;profile.ownFrames=(profile.ownFrames||[]).concat(f);toast('اتفتح إطار '+FRAME_NAMES[f]+'!');fanfare(2)}
+      if(!ok){if(f==='champion'){toast('الإطار ده بيتفتح بالفوز بنهائي البطولة');return}if(!spendPts(cost))return;profile.ownFrames=(profile.ownFrames||[]).concat(f);toast('اتفتح إطار '+FRAME_NAMES[f]+'!');fanfare(2)}
       profile.frame=f;saveProfile();renderProfile();renderProfileModal();blip(560);
     };
     fw.appendChild(d);
@@ -465,15 +492,87 @@ function renderProfileModal(){
     const t=document.createElement('div');t.style.fontSize='13px';t.innerHTML=decoName(profile.name||'اسمك',id);d.appendChild(t);
     const lb=document.createElement('div');lb.style.fontSize='11px';lb.style.color='#8f83b5';lb.textContent=nm;d.appendChild(lb);
     const st=document.createElement('div');st.className=ok?'owned':'price';
-    st.textContent=ok?(profile.deco===id?'مختار':'اختاره'):(cost?arNum(cost)+' نقطة':'مجانًا');
+    st.textContent=ok?(profile.deco===id?'مختار':'اختاره'):(cost<0?'فوز بالنهائي':(cost?arNum(cost)+' نقطة':'مجانًا'));
     d.appendChild(st);
     d.onclick=()=>{
-      if(!ok){if(!spendPts(cost))return;profile.ownDecos=(profile.ownDecos||[]).concat(id);toast('اتفتح الاسم '+nm+'!');fanfare(2)}
+      if(!ok){if(cost<0){toast('الاسم ده بيتفتح بالفوز بنهائي البطولة');return}if(!spendPts(cost))return;profile.ownDecos=(profile.ownDecos||[]).concat(id);toast('اتفتح الاسم '+nm+'!');fanfare(2)}
       profile.deco=id;saveProfile();renderProfile();renderProfileModal();blip(560);
     };
     dw.appendChild(d);
   });
   renderPts();
+}
+
+// ---------- بطولة الواحة ----------
+let tour=null, tourAwarded={};
+async function tourney(){
+  if(!ws||ws.readyState!==1)await connect();
+  profile.name=myName();saveProfile();tour=null;
+  send({t:'tourney',name:profile.name,pid:localStorage.getItem('kb.pid'),avatar:{frame:profile.frame,deco:profile.deco},cat:selCat});
+  phase='tourney';$('t-hint').textContent='بنجهّز البطولة…';$('t-standings').innerHTML='';
+  show('s-tourney');
+}
+function tourAward(kind,pts){
+  const key=(myCode||'t')+':'+kind;
+  if(tourAwarded[key])return false;
+  tourAwarded[key]=true;
+  if(pts){profile.pts=(profile.pts||0)+pts;saveProfile();renderPts()}
+  return true;
+}
+function tourBanner(){
+  if(!tour)return '';
+  const my=(tour.scores&&tour.scores[myId])||0, m=tour.match||1, ms=tour.matches||3;
+  if(tour.stage==='qual-next')return 'التأهيل '+arNum(m)+' من '+arNum(ms)+' — مجموعك '+arNum(my)+' نقطة';
+  if(tour.stage==='qual-done')return (tour.qualified||[]).includes(myId)?'تأهّلت للنهائي! مجموعك '+arNum(my)+' نقطة':'التأهيل خلص — مجموعك '+arNum(my)+' نقطة';
+  if(tour.stage==='final-start')return (tour.qualified||[]).includes(myId)?'النهائي بعد لحظات — العب بكل قوتك!':'النهائي شغال';
+  if(tour.stage==='done'){const c=tour.champion;return c?('بطل بطولة الواحة: '+(c.bot?esc(c.name)+' (كمبيوتر)':esc(c.name))):'خلصت البطولة';}
+  return 'التأهيل '+arNum(m)+' من '+arNum(ms);
+}
+function renderTour(){
+  if(!tour)return;
+  const ms=tour.matches||3, m=tour.match||1, thr=tour.threshold||12;
+  const isFinal=(tour.stage==='final-start'||tour.stage==='done');
+  $('t-stage').textContent=isFinal?'النهائي':('التأهيل '+arNum(Math.min(m,ms))+' من '+arNum(ms));
+  const prog=$('t-prog');prog.innerHTML='';
+  for(let i=1;i<=ms;i++){const b=document.createElement('i');
+    if(isFinal||i<Math.min(m,ms))b.className='on';else if(i===Math.min(m,ms))b.className='now';prog.appendChild(b)}
+  const my=(tour.scores&&tour.scores[myId])||0;
+  $('t-bar').style.width=Math.min(100,my/thr*100)+'%';
+  $('t-score').textContent='مجموعك: '+arNum(my)+' نقطة — المطلوب للتأهل '+arNum(thr);
+  const ps=tour.players||[];
+  if(ps.length){
+    const rows=ps.slice().sort((a,b)=>((tour.scores&&tour.scores[b.id])||0)-((tour.scores&&tour.scores[a.id])||0));
+    $('t-standings').innerHTML=rows.map(p=>`<div class="row ${p.team}"><span class="nm">${nameHTML(p)}${p.id===myId?' (انت)':''}${p.bot?' <span class="botmark">كمبيوتر</span>':''}</span><span>${arNum((tour.scores&&tour.scores[p.id])||0)} نقطة</span></div>`).join('');
+  }
+  if(phase==='end'){$('e-tour').style.display='block';$('e-tour').textContent=tourBanner();
+    $('b-newtour').style.display=(tour.stage==='done'||tour.stage==='out')?'block':'none'}
+}
+function onTour(m){
+  tour=Object.assign({},tour||{},m);
+  if(m.stage==='out'){
+    tour=null;phase='home';show('s-home');renderProfile();
+    toast('مش من ضمن المتأهلين للنهائي — جرّب بطولة تانية');return;
+  }
+  if(m.stage==='qual-next'){toast('التأهيل '+arNum(m.match)+' من '+arNum(m.matches));blip(520)}
+  if(m.stage==='qual-done'){
+    const q=(m.qualified||[]).includes(myId);
+    if(q){if(tourAward('qual',50)){toast('تأهّلت للنهائي! +٥٠ نقطة');fanfare(3)}}
+    else toast('التأهيل خلص — مجموعك '+arNum((m.scores&&m.scores[myId])||0));
+  }
+  if(m.stage==='final-start'&&(m.qualified||[]).includes(myId)){if(tourAward('final',75))toast('وصلت النهائي! +٧٥ نقطة')}
+  if(m.stage==='done'){
+    const c=m.champion;
+    if(c&&c.id===myId){
+      const first=!(profile.ownFrames||[]).includes('champion');
+      profile.ownFrames=(profile.ownFrames||[]).concat('champion');
+      profile.ownDecos=(profile.ownDecos||[]).concat('champion');
+      profile.champWins=(profile.champWins||0)+1;
+      saveProfile();renderProfile();
+      if(tourAward('champ',150))toast(first?'بطل الواحة! +١٥٠ نقطة وإطار واسم الأبطال':'بطل الواحة! +١٥٠ نقطة');
+      fanfare(4);confetti();
+    }
+  }
+  renderTour();
 }
 
 // ---------- sound (hijaz-flavored synth) ----------
@@ -501,19 +600,20 @@ function floatXp(txt){const el=document.createElement('div');el.className='float
 function connect(){return new Promise((res,rej)=>{const proto=location.protocol==='https:'?'wss':'ws';ws=new WebSocket(proto+'://'+location.host);ws.onopen=()=>res();ws.onerror=()=>rej();ws.onclose=()=>{if(phase!=='home'&&phase!=='end'){toast('انقطع الاتصال');phase='home';show('s-home');renderProfile()}$('st-o').textContent='…'};ws.onmessage=ev=>handle(JSON.parse(ev.data))})}
 const send=o=>ws&&ws.readyState===1&&ws.send(JSON.stringify(o));
 function myName(){return ($('name').value||'').trim()||('لاعب'+Math.floor(Math.random()*99))}
-async function create(){if(!ws||ws.readyState!==1)await connect();profile.name=myName();saveProfile();send({t:'create',name:profile.name,pid:localStorage.getItem('kb.pid'),avatar:{frame:profile.frame,deco:profile.deco},cat:selCat})}
-async function join(){const code=($('joincode').value||'').trim();if(code.length!==4)return toast('الكود ٤ حروف');if(!ws||ws.readyState!==1)await connect();profile.name=myName();saveProfile();send({t:'join',name:profile.name,code,pid:localStorage.getItem('kb.pid'),avatar:{frame:profile.frame,deco:profile.deco},cat:selCat})}
+async function create(){tour=null;if(!ws||ws.readyState!==1)await connect();profile.name=myName();saveProfile();send({t:'create',name:profile.name,pid:localStorage.getItem('kb.pid'),avatar:{frame:profile.frame,deco:profile.deco},cat:selCat})}
+async function join(){tour=null;const code=($('joincode').value||'').trim();if(code.length!==4)return toast('الكود ٤ حروف');if(!ws||ws.readyState!==1)await connect();profile.name=myName();saveProfile();send({t:'join',name:profile.name,code,pid:localStorage.getItem('kb.pid'),avatar:{frame:profile.frame,deco:profile.deco},cat:selCat})}
 
 function vib(n){try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
-async function quick(){if(!ws||ws.readyState!==1)await connect();profile.name=myName();saveProfile();quickMode=true;phase='queue';send({t:'quick',name:profile.name,avatar:{frame:profile.frame,deco:profile.deco},cat:selCat});show('s-queue');$('q-status').textContent='بندوّر…';$('q-hint').textContent=''}
+async function quick(){tour=null;if(!ws||ws.readyState!==1)await connect();profile.name=myName();saveProfile();quickMode=true;phase='queue';send({t:'quick',name:profile.name,avatar:{frame:profile.frame,deco:profile.deco},cat:selCat});show('s-queue');$('q-status').textContent='بندوّر…';$('q-hint').textContent=''}
 function handle(m){
   if(m.t==='online'){$('st-o').textContent=arNum(m.n);return}
   if(m.t==='queue'){$('q-status').textContent='في الطابور: '+arNum(m.n)+' • استنينا '+arNum(m.waited)+' ثانية';$('q-hint').textContent=m.waited<m.fill?'لو مفيش لاعبين كفاية هنكمّل الفريق بلاعبين كمبيوتر ('+arNum(Math.max(0,m.fill-m.waited))+' ث)':'بنجهّز المباراة…';return}
   if(m.t==='countdown'){let c=m.secs;$('l-cd').textContent=arNum(c);clearInterval(window._cd);window._cd=setInterval(()=>{c--;if(c<=0){clearInterval(window._cd)}else{$('l-cd').textContent=arNum(c);blip(500+(5-c)*40)}},1000);fanfare(2);vib(80);return}
   if(m.t==='joined'){myId=m.you;myCode=m.code;isHost=(m.host===m.you);localStorage.setItem('kb.pid',m.you);const me=m.players.find(p=>p.id===m.you);if(me)myTeam=me.team;
     $('l-code').textContent=m.code;quickMode=!!m.quick;$('l-codebox').style.display=quickMode?'none':'block';$('l-quickbox').style.display=quickMode?'block':'none';
-    if(m.phase==='lobby'){show('s-lobby');$('b-start').style.display=(isHost&&!quickMode)?'block':'none';$('l-wait').style.display=(isHost||quickMode)?'none':'block'}
-    renderLobby(m.players)}
+    if(m.tour){phase='tourney';show('s-tourney');$('t-code').textContent=m.code}
+    else if(m.phase==='lobby'){show('s-lobby');$('b-start').style.display=(isHost&&!quickMode)?'block':'none';$('l-wait').style.display=(isHost||quickMode)?'none':'block'}
+    if(!m.tour)renderLobby(m.players)}
   else if(m.t==='host'){isHost=true;$('b-start').style.display='block';$('l-wait').style.display='none'}
   else if(m.t==='lobby'){if(phase==='lobby')renderLobby(m.players);updateScores(m.players)}
   else if(m.t==='err')toast(m.msg);
@@ -522,6 +622,7 @@ function handle(m){
   else if(m.t==='correct'){answered=true;$('b-submit').disabled=true;correctS();floatXp('+'+arNum(m.pts));toast('صح! +'+arNum(m.pts))}
   else if(m.t==='wrong'){wrongS();const s=$('g-slots');s.classList.remove('shake');void s.offsetWidth;s.classList.add('shake');toast('لأ، جرب تاني')}
   else if(m.t==='capture')onCapture(m);
+  else if(m.t==='tour')onTour(m);
   else if(m.t==='result')showResult(m);
   else if(m.t==='end')showEnd(m);
 }
@@ -570,7 +671,8 @@ function startRound(m){
   round=m;picked=[];bankUsed=[];
   const letters=m.type==='missing'?m.bank:m.letters;
   bankUsed=Array(letters.length).fill(false);
-  $('g-round').textContent='الجولة '+arNum(m.n)+' من '+arNum(m.total);
+  const tpre=(tour&&tour.stage)?((tour.stage==='final-start'||tour.stage==='done')?'النهائي • ':'تأهيل '+arNum(tour.match||1)+'/'+arNum(tour.matches||3)+' • '):'';
+  $('g-round').textContent=tpre+'الجولة '+arNum(m.n)+' من '+arNum(m.total);
   $('g-type').textContent=m.label||catLabel(m.cat);
   if(m.label&&m.type!=='scramble')toast(m.label);
   $('g-solvers').innerHTML='';
@@ -646,6 +748,8 @@ function showEnd(m){
     '<div class="l tot"><span>إجمالي الخبرة</span><span>+'+arNum(gained)+'</span></div>'+
     '<div class="l" style="color:#ffd877"><span>نقاط المكافآت</span><span>+'+arNum(gainedPts)+' نقطة</span></div>';
   $('b-rematch').style.display=(isHost&&!quickMode)?'block':'none';$('b-again').style.display=quickMode?'block':'none';
+  if(tour&&tour.stage){$('e-tour').style.display='block';$('e-tour').textContent=tourBanner()}else{$('e-tour').style.display='none'}
+  $('b-newtour').style.display=(tour&&(tour.stage==='done'||tour.stage==='out'))?'block':'none';
   show('s-end');confetti();fanfare(4);
   if(after>before)setTimeout(()=>showLevelUp(after),900);
 }
@@ -653,6 +757,10 @@ function showEnd(m){
 $('b-rematch').onclick=()=>send({t:'rematch'});
 $('b-home').onclick=()=>{send({t:'leave'});phase='home';show('s-home');renderProfile()};
 $('b-quick').onclick=()=>quick().catch(()=>toast('مشكلة اتصال'));
+$('b-tour').onclick=()=>tourney().catch(()=>toast('مشكلة اتصال'));
+$('b-newtour').onclick=()=>{send({t:'leave'});tourney().catch(()=>toast('مشكلة اتصال'))};
+$('t-cancel').onclick=()=>{send({t:'leave'});tour=null;phase='home';show('s-home');renderProfile()};
+$('t-share').onclick=()=>{const u=location.origin+'/?code='+encodeURIComponent(myCode||'');window.open('https://wa.me/?text='+encodeURIComponent('تعالى نلعب بطولة الواحة مع بعض! الكود: '+myCode+'\n'+u),'_blank')};
 $('q-cancel').onclick=()=>{send({t:'cancel'});phase='home';show('s-home')};
 $('b-again').onclick=()=>{send({t:'leave'});quick().catch(()=>toast('مشكلة اتصال'))};
 $('b-share').onclick=()=>{const u=location.origin+'/?code='+encodeURIComponent(myCode||'');window.open('https://wa.me/?text='+encodeURIComponent('تعالى العب معايا معركة الكلمات! الكود: '+myCode+'\n'+u),'_blank')};
