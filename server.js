@@ -21,6 +21,8 @@ const wss = new WebSocketServer({ server });
 
 const wordsSrc = fs.readFileSync(path.join(ROOT, 'words.js'), 'utf8');
 const ANSWERS = JSON.parse(wordsSrc.match(/const ANSWERS=(\[.*?\]);/s)[1]);
+const CATS = JSON.parse(wordsSrc.match(/const CATS=(\{[\s\S]*?\});/)[1]);
+const wordList = cat => (cat && CATS[cat] && CATS[cat].length ? CATS[cat] : ANSWERS);
 const LETTERS = [...'ابتثجحخدذرزسشصضطظعغفقكلمنهويةءئؤ'];
 
 const rooms = new Map();
@@ -84,8 +86,11 @@ function roundPlan(i) { // i = 1-based round number
 
 function makeRound(room) {
   const plan = roundPlan(room.round);
-  const word = ANSWERS[R(ANSWERS.length)];
-  const rd = { type: plan.type, label: plan.label, secs: plan.secs, word };
+  const list = wordList(room.cat);
+  let word = list[R(list.length)];
+  for (let k = 0; k < 8 && list.length > 1 && word === room.lastWord; k++) word = list[R(list.length)];
+  room.lastWord = word;
+  const rd = { type: plan.type, label: plan.label, secs: plan.secs, word, cat: (room.cat && CATS[room.cat]) ? room.cat : '' };
   if (plan.type === 'missing') {
     const positions = [0, 1, 2, 3, 4].sort(() => Math.random() - .5).slice(0, 2).sort((a, b) => a - b);
     const chars = [...word];
@@ -116,7 +121,7 @@ function nextRound(room) {
   room.firstTaken = false;
   room.phase = 'round';
   const rd = room.rd;
-  broadcast(room, { t: 'round', n: room.round, total: ROUNDS, type: rd.type, label: rd.label, letters: rd.letters, pattern: rd.pattern, bank: rd.bank, secs: rd.secs, board: room.board, players: publicPlayers(room) });
+  broadcast(room, { t: 'round', n: room.round, total: ROUNDS, type: rd.type, label: rd.label, cat: rd.cat, letters: rd.letters, pattern: rd.pattern, bank: rd.bank, secs: rd.secs, board: room.board, players: publicPlayers(room) });
   room.timer = setTimeout(() => endRound(room), rd.secs * 1000);
   scheduleBots(room);
 }
@@ -176,7 +181,7 @@ function scheduleBots(room) {
 }
 
 function startMatch(entries) {
-  const room = { code: makeCode(), players: new Map(), host: null, phase: 'lobby', round: 0, board: newBoard(), quick: true };
+  const room = { code: makeCode(), players: new Map(), host: null, phase: 'lobby', round: 0, board: newBoard(), quick: true, cat: (entries[0] && entries[0].cat && CATS[entries[0].cat]) ? entries[0].cat : '' };
   rooms.set(room.code, room);
   entries.forEach(e => { joinRoom(e.ws, { name: e.name, avatar: e.avatar, pid: null }, room); });
   // fill with bots to at least 4 players, even count
@@ -216,7 +221,7 @@ wss.on('connection', ws => {
     let msg; try { msg = JSON.parse(raw); } catch { return; }
     try {
       if (msg.t === 'create') {
-        const room = { code: makeCode(), players: new Map(), host: null, phase: 'lobby', round: 0, board: newBoard() };
+        const room = { code: makeCode(), players: new Map(), host: null, phase: 'lobby', round: 0, board: newBoard(), cat: (msg.cat && CATS[msg.cat]) ? msg.cat : '' };
         rooms.set(room.code, room);
         joinRoom(ws, msg, room);
         room.host = ws._pid;
@@ -224,7 +229,7 @@ wss.on('connection', ws => {
       } else if (msg.t === 'quick') {
         if (ws._room) return;
         const i = queue.findIndex(e => e.ws === ws); if (i >= 0) queue.splice(i, 1);
-        queue.push({ ws, name: String(msg.name || 'لاعب').slice(0, 20), avatar: msg.avatar || null, since: Date.now() });
+        queue.push({ ws, name: String(msg.name || 'لاعب').slice(0, 20), avatar: msg.avatar || null, cat: (msg.cat && CATS[msg.cat]) ? msg.cat : '', since: Date.now() });
         ws.send(JSON.stringify({ t: 'queue', n: queue.length, waited: 0, fill: Math.round(QM_FILL_MS / 1000) }));
       } else if (msg.t === 'cancel') {
         const i = queue.findIndex(e => e.ws === ws); if (i >= 0) queue.splice(i, 1);

@@ -174,6 +174,29 @@ input.code{letter-spacing:10px;font-size:24px}
 .botmark{font-size:11px;background:#ffffff1a;border-radius:8px;padding:1px 5px;color:#cbb7ff;font-weight:600}
 .cdown{font-size:56px;font-weight:800;color:#ffd877;text-shadow:0 0 24px #e8b64c88}
 .sharebtn{margin-top:8px;font-size:14px;padding:8px 14px;border:none;border-radius:12px;background:#ffffff26;color:#fff;font-family:inherit;font-weight:700;cursor:pointer}
+/* أقسام + نقاط + إطارات وأسماء مزخرفة */
+.cats{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}
+.cat{font-family:inherit;font-size:13px;font-weight:700;border:1.5px solid #e8b64c33;background:#ffffff0d;color:#cbb7ff;border-radius:99px;padding:7px 12px;cursor:pointer}
+.cat.sel{background:linear-gradient(180deg,#ffd877,#e8a92c);color:#3a2a05;border-color:#ffd877;box-shadow:0 3px 10px #e8b64c55}
+#h-pts{color:#ffd877;font-size:13px}
+.av.ruby{background:radial-gradient(circle at 30% 30%,#ffb3b3,#a1121f);box-shadow:0 0 0 2.5px #ff9a9a,0 0 14px #e0574d88,0 3px 8px #0007}
+.av.ocean{background:radial-gradient(circle at 30% 30%,#a9e8ff,#0b5d8a);box-shadow:0 0 0 2.5px #a9e8ff,0 0 14px #3fc3e088,0 3px 8px #0007;color:#04303f}
+.av.royal{background:radial-gradient(circle at 30% 30%,#ffe9a3,#5b2fa8);box-shadow:0 0 0 2.5px #ffd877,0 0 16px #a06bff99,0 3px 8px #0007;color:#fff6d8}
+.av.legend{background:conic-gradient(from 210deg,#ffd877,#3fe0c5,#cfa9ff,#ffd877);box-shadow:0 0 0 2.5px #fff2c9,0 0 18px #ffd87799,0 3px 8px #0007;color:#241b4d}
+.dc{font-weight:800}
+.dc-gold{background:linear-gradient(90deg,#ffe9a3,#e8a92c,#ffe9a3);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.dc-neon{color:#9df6ff;text-shadow:0 0 6px #3fe0c5,0 0 14px #3fe0c588}
+.dc-royal{color:#ffd877;text-shadow:0 0 8px #e8b64c88}
+.dc-legend{color:#cfa9ff;text-shadow:0 0 9px #a06bff99}
+.mbox.wide{max-width:360px;max-height:88vh;overflow-y:auto}
+.pf-sec{width:100%;text-align:right}
+.pf-sec h3{font-size:13.5px;color:#ffd877;margin:2px 0 8px}
+.pf-grid{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.pf-item{background:#ffffff0d;border:1.5px solid #ffffff22;border-radius:14px;padding:8px 6px;width:84px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;font-size:11.5px;color:#cbb7ff;font-weight:700;text-align:center}
+.pf-item.sel{border-color:#ffd877;box-shadow:0 0 0 1.5px #ffd87766}
+.pf-item.locked{opacity:.6}
+.pf-item .price{color:#ffd877}
+.pf-item .owned{color:#3fe0c5}
 </style>
 </head>
 <body>
@@ -198,6 +221,11 @@ input.code{letter-spacing:10px;font-size:24px}
   </div>
   <div class="glass"><input type="text" id="name" maxlength="20" placeholder="اسمك"></div>
   <div class="avpick" id="h-frames"></div>
+  <div class="glass" style="padding:11px 12px">
+    <div class="lvlname" style="margin-bottom:9px">قسم الكلمات</div>
+    <div class="cats" id="h-cats"></div>
+  </div>
+  <button class="btn ghost" id="b-profile" style="font-size:14.5px;padding:11px">ملفي • الإطارات والاسم المزخرف <b id="h-pts">٠</b></button>
   <div class="stats"><div><b id="st-m">٠</b>مباريات</div><div><b id="st-w">٠</b>انتصارات</div><div><b id="st-o">…</b>أونلاين دلوقتي</div></div>
   <button class="btn hero" id="b-quick">العب أونلاين<small>ادخل مباراة سريعة ضد لاعبين من كل مكان</small></button>
   <div class="or">أو العب مع صحابك بكود غرفة</div>
@@ -269,6 +297,17 @@ input.code{letter-spacing:10px;font-size:24px}
   </div>
 </div>
 
+<div class="modal" id="m-profile">
+  <div class="mbox wide">
+    <h2>ملفي</h2>
+    <div id="pf-top" style="width:100%"></div>
+    <div class="pf-sec"><h3>نقاطك</h3><div class="reward" id="pf-pts">٠ نقطة</div></div>
+    <div class="pf-sec"><h3>الإطارات</h3><div class="pf-grid" id="pf-frames"></div></div>
+    <div class="pf-sec"><h3>الاسم المزخرف</h3><div class="pf-grid" id="pf-decos"></div></div>
+    <button class="btn" id="pf-close">تمام</button>
+  </div>
+</div>
+
 <div class="modal" id="m-level">
   <div class="mbox">
     <h2>مستوى جديد!</h2>
@@ -294,12 +333,21 @@ const BASE_A=[0,1,5],BASE_B=[24,23,19];
 const FRAMES=['bronze','silver','gold','violet','emerald'];
 const FRAME_LVL=[1,3,5,7,9];
 const FRAME_NAMES={bronze:'برونزي',silver:'فضي',gold:'ذهبي',violet:'بنفسجي',emerald:'زمردي'};
+const FRAME_COST={ruby:120,ocean:260,royal:450,legend:700};
+const POINT_FRAMES=['ruby','ocean','royal','legend'];
+Object.assign(FRAME_NAMES,{ruby:'ياقوتي',ocean:'محيطي',royal:'ملكي',legend:'أسطوري'});
+const DECOS=[['plain','عادي',0],['gold','ذهبي',60],['neon','نيون',120],['royal','ملكي',240],['legend','أسطوري',420]];
+const DECO_WRAP={royal:['✦','✦'],legend:['❖','❖']};
+const CAT_META=[['','الكل'],['animals','حيوانات'],['food','أكل'],['nature','طبيعة'],['school','مدرسة'],['daily','يومي']];
+const CAT_ICON={animals:'🐾',food:'🍽️',nature:'🌿',school:'📚',daily:'🏠'};
+const CAT_NAME={animals:'حيوانات',food:'أكل',nature:'طبيعة',school:'مدرسة',daily:'يومي'};
+const LEVEL_GIFTS={2:{pts:40},3:{pts:50},4:{deco:'gold'},5:{pts:70},6:{deco:'neon'},7:{pts:100},8:{deco:'royal'}};
 const TITLES=[[1,'مستكشف الحروف'],[2,'محارب الكلمات'],[3,'فارس الواحة'],[4,'قائد الغزوة'],[5,'سيد البلاط'],[6,'أمير الكلمات'],[7,'سلطان الواحة'],[8,'أسطورة الحروف']];
 const xpFor=l=>l<=8?[0,0,100,250,450,700,1000,1400,1900][l]:1900+(l-8)*700;
 const levelOf=xp=>{let l=1;while(xpFor(l+1)<=xp)l++;return l};
 const titleOf=l=>{let t=TITLES[0][1];for(const [lv,n] of TITLES)if(l>=lv)t=n;return l>8?'أسطورة الحروف':t};
 let profile=JSON.parse(localStorage.getItem('kb.profile')||'{}');
-profile={name:'',xp:0,frame:'bronze',lastChest:'',matches:0,wins:0,...profile};
+profile={name:'',xp:0,frame:'bronze',lastChest:'',matches:0,wins:0,pts:0,deco:'plain',ownFrames:[],ownDecos:[],gifts:[],...profile};
 const saveProfile=()=>localStorage.setItem('kb.profile',JSON.stringify(profile));
 
 function avatarEl(letter,frame,cls){const d=document.createElement('div');d.className='av '+(cls||'')+' '+frame;d.textContent=letter||'؟';return d}
@@ -318,6 +366,7 @@ function renderProfile(){
     a.onclick=()=>{if(!ok){toast('يتفتح في مستوى '+arNum(FRAME_LVL[i]));return}profile.frame=f;saveProfile();renderProfile();blip(520)};
     wrap.appendChild(a);
   });
+  renderCats();renderPts();
   $('st-m').textContent=arNum(profile.matches);$('st-w').textContent=arNum(profile.wins);
   const today=new Date().toDateString();
   const cb=$('h-chest');cb.classList.toggle('avail',profile.lastChest!==today);
@@ -339,8 +388,92 @@ function showLevelUp(l){
   $('lv-av').innerHTML='';$('lv-av').appendChild(avatarEl([...(profile.name||'؟')][0],profile.frame,'lg'));
   $('lv-name').textContent='مستوى '+arNum(l)+' — '+titleOf(l);
   const fi=FRAME_LVL.indexOf(l);
-  $('lv-unlock').textContent=fi>=0?'اتفتح ليك إطار جديد: '+FRAME_NAMES[FRAMES[fi]]+'!':'استمر، الجاية أحلى';
+  const gifts=collectGifts();
+  const base=fi>=0?'اتفتح ليك إطار جديد: '+FRAME_NAMES[FRAMES[fi]]+'!':'استمر، الجاية أحلى';
+  $('lv-unlock').innerHTML=esc(base)+(gifts.length?gifts.map(g=>'<br>🎁 '+esc(g)).join(''):'');
   $('m-level').classList.add('on');fanfare(3);
+}
+
+// ---------- أقسام الكلمات ----------
+let selCat=localStorage.getItem('kb.cat')||'';
+if(!CAT_NAME[selCat])selCat='';
+function catLabel(c){return (c&&CAT_NAME[c])?('قسم '+CAT_NAME[c]):''}
+function renderCats(){
+  const w=$('h-cats');if(!w)return;w.innerHTML='';
+  CAT_META.forEach(([id,nm])=>{
+    const b=document.createElement('button');b.className='cat'+(selCat===id?' sel':'');
+    b.textContent=nm;
+    b.onclick=()=>{selCat=id;localStorage.setItem('kb.cat',id);renderCats();blip(520);toast(id?('قسم الكلمات: '+nm):'كل الكلمات')};
+    w.appendChild(b);
+  });
+}
+
+// ---------- نقاط ومكافآت ----------
+function renderPts(){const el=$('h-pts');if(el)el.textContent=arNum(profile.pts||0);const p2=$('pf-pts');if(p2)p2.textContent=arNum(profile.pts||0)+' نقطة'}
+function frameOpen(f){const i=FRAMES.indexOf(f);if(i>=0)return levelOf(profile.xp)>=FRAME_LVL[i];return (profile.ownFrames||[]).includes(f)}
+function decoOpen(d){const row=DECOS.find(x=>x[0]===d);if(!row)return false;return row[2]===0||(profile.ownDecos||[]).includes(d)}
+function spendPts(n){
+  if((profile.pts||0)<n){toast('محتاج '+arNum(n-(profile.pts||0))+' نقطة كمان');return false}
+  profile.pts=(profile.pts||0)-n;saveProfile();renderPts();return true;
+}
+function decoName(name,deco){
+  const nm=esc(name||'');const d=deco||'plain';const w=DECO_WRAP[d];
+  if(!w)return '<span class="'+(d==='plain'?'':'dc dc-'+d)+'">'+nm+'</span>';
+  return '<span class="dc dc-'+d+'">'+w[0]+'</span> <span class="dc dc-'+d+'">'+nm+'</span> <span class="dc dc-'+d+'">'+w[1]+'</span>';
+}
+function nameHTML(p){return decoName(p&&p.name,(p&&p.avatar&&p.avatar.deco)||'plain')}
+function collectGifts(){
+  const l=levelOf(profile.xp),out=[];
+  profile.gifts=profile.gifts||[];
+  Object.keys(LEVEL_GIFTS).map(Number).sort((a,b)=>a-b).forEach(k=>{
+    if(k>l||profile.gifts.includes(k))return;
+    const g=LEVEL_GIFTS[k];profile.gifts.push(k);
+    if(g.pts){profile.pts=(profile.pts||0)+g.pts;out.push('هدية مستوى '+arNum(k)+': +'+arNum(g.pts)+' نقطة')}
+    else if(g.deco){
+      profile.ownDecos=(profile.ownDecos||[]).concat(g.deco);
+      const nm=(DECOS.find(x=>x[0]===g.deco)||[])[1]||'';
+      out.push('هدية مستوى '+arNum(k)+': اسم '+nm+' مزخرف مجانًا');
+    }
+  });
+  if(out.length){saveProfile();renderPts()}
+  return out;
+}
+function renderProfileModal(){
+  const l=levelOf(profile.xp);
+  $('pf-top').innerHTML='<div style="display:flex;align-items:center;gap:10px;justify-content:center;margin-bottom:4px"><div id="pf-av"></div><div style="text-align:right"><div class="lvlname">'+decoName(profile.name||'اسمك',profile.deco)+'</div><div class="tag">مستوى '+arNum(l)+' • '+titleOf(l)+'</div></div></div>';
+  $('pf-av').appendChild(avatarEl([...(profile.name||'؟')][0],profile.frame,'lg'));
+  const fw=$('pf-frames');fw.innerHTML='';
+  FRAMES.concat(POINT_FRAMES).forEach(f=>{
+    const ok=frameOpen(f),cost=FRAME_COST[f]||0;
+    const d=document.createElement('div');d.className='pf-item'+(profile.frame===f?' sel':'')+(ok?'':' locked');
+    d.appendChild(avatarEl([...(profile.name||'؟')][0],f,'sm'));
+    const t=document.createElement('div');t.textContent=FRAME_NAMES[f]||f;d.appendChild(t);
+    const st=document.createElement('div');st.className=ok?'owned':'price';
+    const lvi=FRAMES.indexOf(f);
+    st.textContent=ok?(profile.frame===f?'مختار':'اختاره'):(lvi>=0?('مستوى '+arNum(FRAME_LVL[lvi])):(arNum(cost)+' نقطة'));
+    d.appendChild(st);
+    d.onclick=()=>{
+      if(!ok){if(!spendPts(cost))return;profile.ownFrames=(profile.ownFrames||[]).concat(f);toast('اتفتح إطار '+FRAME_NAMES[f]+'!');fanfare(2)}
+      profile.frame=f;saveProfile();renderProfile();renderProfileModal();blip(560);
+    };
+    fw.appendChild(d);
+  });
+  const dw=$('pf-decos');dw.innerHTML='';
+  DECOS.forEach(([id,nm,cost])=>{
+    const ok=decoOpen(id);
+    const d=document.createElement('div');d.className='pf-item'+(profile.deco===id?' sel':'')+(ok?'':' locked');
+    const t=document.createElement('div');t.style.fontSize='13px';t.innerHTML=decoName(profile.name||'اسمك',id);d.appendChild(t);
+    const lb=document.createElement('div');lb.style.fontSize='11px';lb.style.color='#8f83b5';lb.textContent=nm;d.appendChild(lb);
+    const st=document.createElement('div');st.className=ok?'owned':'price';
+    st.textContent=ok?(profile.deco===id?'مختار':'اختاره'):(cost?arNum(cost)+' نقطة':'مجانًا');
+    d.appendChild(st);
+    d.onclick=()=>{
+      if(!ok){if(!spendPts(cost))return;profile.ownDecos=(profile.ownDecos||[]).concat(id);toast('اتفتح الاسم '+nm+'!');fanfare(2)}
+      profile.deco=id;saveProfile();renderProfile();renderProfileModal();blip(560);
+    };
+    dw.appendChild(d);
+  });
+  renderPts();
 }
 
 // ---------- sound (hijaz-flavored synth) ----------
@@ -368,11 +501,11 @@ function floatXp(txt){const el=document.createElement('div');el.className='float
 function connect(){return new Promise((res,rej)=>{const proto=location.protocol==='https:'?'wss':'ws';ws=new WebSocket(proto+'://'+location.host);ws.onopen=()=>res();ws.onerror=()=>rej();ws.onclose=()=>{if(phase!=='home'&&phase!=='end'){toast('انقطع الاتصال');phase='home';show('s-home');renderProfile()}$('st-o').textContent='…'};ws.onmessage=ev=>handle(JSON.parse(ev.data))})}
 const send=o=>ws&&ws.readyState===1&&ws.send(JSON.stringify(o));
 function myName(){return ($('name').value||'').trim()||('لاعب'+Math.floor(Math.random()*99))}
-async function create(){if(!ws||ws.readyState!==1)await connect();profile.name=myName();saveProfile();send({t:'create',name:profile.name,pid:localStorage.getItem('kb.pid'),avatar:{frame:profile.frame}})}
-async function join(){const code=($('joincode').value||'').trim();if(code.length!==4)return toast('الكود ٤ حروف');if(!ws||ws.readyState!==1)await connect();profile.name=myName();saveProfile();send({t:'join',name:profile.name,code,pid:localStorage.getItem('kb.pid'),avatar:{frame:profile.frame}})}
+async function create(){if(!ws||ws.readyState!==1)await connect();profile.name=myName();saveProfile();send({t:'create',name:profile.name,pid:localStorage.getItem('kb.pid'),avatar:{frame:profile.frame,deco:profile.deco},cat:selCat})}
+async function join(){const code=($('joincode').value||'').trim();if(code.length!==4)return toast('الكود ٤ حروف');if(!ws||ws.readyState!==1)await connect();profile.name=myName();saveProfile();send({t:'join',name:profile.name,code,pid:localStorage.getItem('kb.pid'),avatar:{frame:profile.frame,deco:profile.deco},cat:selCat})}
 
 function vib(n){try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}}
-async function quick(){if(!ws||ws.readyState!==1)await connect();profile.name=myName();saveProfile();quickMode=true;phase='queue';send({t:'quick',name:profile.name,avatar:{frame:profile.frame}});show('s-queue');$('q-status').textContent='بندوّر…';$('q-hint').textContent=''}
+async function quick(){if(!ws||ws.readyState!==1)await connect();profile.name=myName();saveProfile();quickMode=true;phase='queue';send({t:'quick',name:profile.name,avatar:{frame:profile.frame,deco:profile.deco},cat:selCat});show('s-queue');$('q-status').textContent='بندوّر…';$('q-hint').textContent=''}
 function handle(m){
   if(m.t==='online'){$('st-o').textContent=arNum(m.n);return}
   if(m.t==='queue'){$('q-status').textContent='في الطابور: '+arNum(m.n)+' • استنينا '+arNum(m.waited)+' ثانية';$('q-hint').textContent=m.waited<m.fill?'لو مفيش لاعبين كفاية هنكمّل الفريق بلاعبين كمبيوتر ('+arNum(Math.max(0,m.fill-m.waited))+' ث)':'بنجهّز المباراة…';return}
@@ -396,7 +529,7 @@ function handle(m){
 // ---------- lobby ----------
 function renderLobby(players){
   phase='lobby';
-  const pill=p=>{const d=document.createElement('div');d.className='pill'+(p.id===myId?' me':'')+(p.connected?'':' off');const av=avatarEl([...p.name][0],(p.avatar&&p.avatar.frame)||'bronze','sm');d.appendChild(av);const nm=document.createElement('span');nm.className='nm';nm.textContent=p.name+(p.id===myId?' (انت)':'');d.appendChild(nm);if(p.bot){const b=document.createElement('span');b.className='botmark';b.textContent='كمبيوتر';d.appendChild(b)}return d};
+  const pill=p=>{const d=document.createElement('div');d.className='pill'+(p.id===myId?' me':'')+(p.connected?'':' off');const av=avatarEl([...p.name][0],(p.avatar&&p.avatar.frame)||'bronze','sm');d.appendChild(av);const nm=document.createElement('span');nm.className='nm';nm.innerHTML=nameHTML(p)+(p.id===myId?' (انت)':'');d.appendChild(nm);if(p.bot){const b=document.createElement('span');b.className='botmark';b.textContent='كمبيوتر';d.appendChild(b)}return d};
   const A=players.filter(p=>p.team==='A'),B=players.filter(p=>p.team==='B');
   $('l-teamA').innerHTML='';A.forEach(p=>$('l-teamA').appendChild(pill(p)));
   $('l-teamB').innerHTML='';B.forEach(p=>$('l-teamB').appendChild(pill(p)));
@@ -438,7 +571,7 @@ function startRound(m){
   const letters=m.type==='missing'?m.bank:m.letters;
   bankUsed=Array(letters.length).fill(false);
   $('g-round').textContent='الجولة '+arNum(m.n)+' من '+arNum(m.total);
-  $('g-type').textContent=m.label||'';
+  $('g-type').textContent=m.label||catLabel(m.cat);
   if(m.label&&m.type!=='scramble')toast(m.label);
   $('g-solvers').innerHTML='';
   $('g-label').textContent=m.type==='missing'?'كمّل الحروف الناقصة بالترتيب:':'ركّب الكلمة الصح من العملات:';
@@ -486,7 +619,7 @@ function showResult(m){
   $('r-text').innerHTML='الكلمة كانت <b>'+esc(m.word)+'</b>';
   renderBoard($('r-board'));
   const ps=[...m.players].sort((a,b)=>b.pts-a.pts);
-  $('r-standings').innerHTML=ps.map(p=>`<div class="row ${p.team}"><span class="nm">${esc(p.name)}</span><span>${arNum(p.pts)} نقطة</span></div>`).join('');
+  $('r-standings').innerHTML=ps.map(p=>`<div class="row ${p.team}"><span class="nm">${nameHTML(p)}</span><span>${arNum(p.pts)} نقطة</span></div>`).join('');
   show('s-between');
 }
 
@@ -495,20 +628,23 @@ function showEnd(m){
   const win=m.tilesA===m.tilesB?null:(m.tilesA>m.tilesB?'A':'B');
   $('e-title').textContent=win===null?'تعادل الفريقان!':(win==='A'?'فريق الواحة غزا الخريطة':'فريق الكثبان غزا الخريطة');
   const ps=[...m.players].sort((a,b)=>b.pts-a.pts);
-  $('e-mvp').textContent=ps.length?'⭐ نجم الغزوة: '+ps[0].name+' ('+arNum(ps[0].pts)+' نقطة)':'';
+  $('e-mvp').innerHTML=ps.length?'⭐ نجم الغزوة: '+nameHTML(ps[0])+' ('+arNum(ps[0].pts)+' نقطة)':'';
   renderBoard($('e-board'));
-  $('e-standings').innerHTML=ps.map(p=>`<div class="row ${p.team}"><span class="nm">${esc(p.name)}${p.id===myId?' (انت)':''}</span><span>${arNum(p.pts)} نقطة</span></div>`).join('');
+  $('e-standings').innerHTML=ps.map(p=>`<div class="row ${p.team}"><span class="nm">${nameHTML(p)}${p.id===myId?' (انت)':''}</span><span>${arNum(p.pts)} نقطة</span></div>`).join('');
   // XP
   const me=ps.find(p=>p.id===myId);
   const myPts=me?me.pts:0;
   const won=win&&me&&me.team===win;
   const gained=myPts*8+(won?50:15);
+  const gainedPts=myPts*3+(won?25:10);
   const before=levelOf(profile.xp);
-  profile.xp+=gained;profile.matches++;if(won)profile.wins++;saveProfile();
+  profile.xp+=gained;profile.matches++;if(won)profile.wins++;profile.pts=(profile.pts||0)+gainedPts;saveProfile();
+  renderPts();
   const after=levelOf(profile.xp);
   $('e-xp').innerHTML='<div class="l"><span>نقاطك في الغزوة</span><span>'+arNum(myPts)+' نقطة</span></div>'+
     '<div class="l"><span>'+(won?'مكافأة الفوز':'مكافأة المشاركة')+'</span><span>'+arNum(won?50:15)+' خبرة</span></div>'+
-    '<div class="l tot"><span>إجمالي الخبرة</span><span>+'+arNum(gained)+'</span></div>';
+    '<div class="l tot"><span>إجمالي الخبرة</span><span>+'+arNum(gained)+'</span></div>'+
+    '<div class="l" style="color:#ffd877"><span>نقاط المكافآت</span><span>+'+arNum(gainedPts)+' نقطة</span></div>';
   $('b-rematch').style.display=(isHost&&!quickMode)?'block':'none';$('b-again').style.display=quickMode?'block':'none';
   show('s-end');confetti();fanfare(4);
   if(after>before)setTimeout(()=>showLevelUp(after),900);
@@ -527,7 +663,9 @@ $('h-chest').onclick=()=>{$('m-chest').classList.add('on');blip(392)};
 $('c-open').onclick=openChest;
 
 // init
-stars();renderProfile();connect().catch(()=>{});
+stars();collectGifts();renderProfile();connect().catch(()=>{});
+$('b-profile').onclick=()=>{renderProfileModal();$('m-profile').classList.add('on');blip(392)};
+$('pf-close').onclick=()=>$('m-profile').classList.remove('on');
 $('name').addEventListener('input',()=>{const l=[...($('name').value||'؟')][0];document.querySelectorAll('#h-av .av,#h-frames .av').forEach(a=>a.textContent=l)});
 if(qs.get('name')){$('name').value=qs.get('name')}
 if(qs.get('code'))$('joincode').value=qs.get('code');
