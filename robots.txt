@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://word-battle-game-production.up.railway.app/sitemap.xml
