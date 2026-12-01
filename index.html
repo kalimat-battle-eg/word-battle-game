@@ -6,6 +6,11 @@
 <meta name="theme-color" content="#1a1633">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="معركة الكلمات">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>معركة الكلمات — غزوة الواحة</title>
 <style>
 @font-face{font-family:'Kufi';src:url('NotoKufiArabic.ttf') format('truetype');font-weight:100 900;font-display:swap}
@@ -517,5 +522,6 @@ if(qs.get('auto')==='quick')setTimeout(()=>quick(),500);
 if(qs.get('auto')==='create')setTimeout(()=>create(),300);
 if(qs.get('auto')==='join')setTimeout(()=>join(),300);
 </script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}</script>
 </body>
 </html>
